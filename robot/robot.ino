@@ -23,6 +23,9 @@ int outputPin = A0; // ultrasonic send pin (Trig)
 
 const int maxDistance = 400; // cm, used when there is no echo
 const unsigned long echoTimeout = 25000; // us, about 4 m
+const int servoCenter = 90; // servo angle: straight ahead
+const int servoLeft = 150; // servo angle: left
+const int servoRight = 20; // servo angle: right
 int Fspeedd = 0; // forward distance
 int Rspeedd = 0; // right distance
 int Lspeedd = 0; // left distance
@@ -121,7 +124,7 @@ void detection() //test the distance of different direction
 {
   int delay_time = 250; //
   delay(200);
-  ask_pin_F(); // read forward distance
+  Fspeedd = measure(servoCenter, 0, "F"); // read forward distance
   if(Fspeedd < 10) // if distance less then 10
   {
     stopp(1);
@@ -130,9 +133,9 @@ void detection() //test the distance of different direction
   if(Fspeedd < 25) // if distance less than 25
   {
     stopp(1);
-    ask_pin_L();
+    Lspeedd = measure(servoLeft, delay_time, "L");
     delay(delay_time);
-    ask_pin_R();
+    Rspeedd = measure(servoRight, delay_time, "R");
     delay(delay_time);
 
     if(Lspeedd > Rspeedd) // if left distance more than right distance
@@ -182,42 +185,27 @@ int readDistance() // median of 3 readings to ignore single bad values
   return c;
 }
 
-void ask_pin_F() // test forward distance
+int measure(int angle, int settleMs, const char* label) // point servo, wait, return distance in cm
 {
-  myservo.write(90);
-  Fspeedd = readDistance();
-  Serial.print("F distance:");
-  Serial.println(Fspeedd);
-}
-
-void ask_pin_L() // test left distance
-{
-  myservo.write(150);
-  delay(delay_time);
-  Lspeedd = readDistance();
-  Serial.print("L distance:");
-  Serial.println(Lspeedd);
-}
-
-void ask_pin_R() // test right distance
-{
-  myservo.write(20);
-  delay(delay_time);
-  Rspeedd = readDistance();
-  Serial.print("R distance:");
-  Serial.println(Rspeedd);
+  myservo.write(angle);
+  delay(settleMs);
+  int distance = readDistance();
+  Serial.print(label);
+  Serial.print(" distance:");
+  Serial.println(distance);
+  return distance;
 }
 
 void periodicScan() // stop, look around, and turn toward the most open direction
 {
   stopp(1);
-  ask_pin_L();
+  Lspeedd = measure(servoLeft, delay_time, "L");
   delay(delay_time);
-  ask_pin_R();
+  Rspeedd = measure(servoRight, delay_time, "R");
   delay(delay_time);
-  myservo.write(90);
+  myservo.write(servoCenter);
   delay(delay_time);
-  ask_pin_F();
+  Fspeedd = measure(servoCenter, 0, "F");
 
   // More room on L -> turnL, more room on R -> turnR
   if(Lspeedd > Fspeedd + scanMargin && Lspeedd >= Rspeedd)
@@ -239,7 +227,7 @@ void periodicScan() // stop, look around, and turn toward the most open directio
 
 void loop()
 {
-  myservo.write(90);
+  myservo.write(servoCenter);
   detection();
 
   if(directionn != FORWARD)
