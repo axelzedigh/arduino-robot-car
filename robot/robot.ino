@@ -9,6 +9,7 @@ int speedA=72; // ENA side motor speed, 0-255 (255 = full speed)
 int speedB=80; // ENB side motor speed, 0-255 (255 = full speed)
 int kickSpeed=200; // short burst speed when starting forward from standstill
 int kickTime=100; // kick-start duration in ms
+int turnSpeed=150; // motor speed while turning in place, 0-255
 bool movingForward=false; // true while already driving forward
 
 unsigned long scanInterval=10000; // look around after driving forward this long (ms)
@@ -76,21 +77,29 @@ void advance(int a) // forward
 void turnR(int d) //turn right
 {
   movingForward = false;
+  analogWrite(pinENA, turnSpeed);
+  analogWrite(pinENB, turnSpeed);
   digitalWrite(pinRB,LOW);
   digitalWrite(pinRF,HIGH);
   digitalWrite(pinLB,HIGH);
   digitalWrite(pinLF,LOW);
   delay(d * 50);
+  analogWrite(pinENA, speedA);
+  analogWrite(pinENB, speedB);
 }
 
 void turnL(int e) //turn left
 {
   movingForward = false;
+  analogWrite(pinENA, turnSpeed);
+  analogWrite(pinENB, turnSpeed);
   digitalWrite(pinRB,HIGH);
   digitalWrite(pinRF,LOW);
   digitalWrite(pinLB,LOW);
   digitalWrite(pinLF,HIGH);
   delay(e * 50);
+  analogWrite(pinENA, speedA);
+  analogWrite(pinENB, speedB);
 }
 
 void stopp(int f) //stop
@@ -134,12 +143,12 @@ void detection() //test the distance of different direction
 
     if(Lspeedd > Rspeedd) // if left distance more than right distance
     {
-      directionn = Rgo;
+      directionn = Lgo;
     }
 
     if(Lspeedd <= Rspeedd) // if left distance not more than right distance
     {
-      directionn = Lgo;
+      directionn = Rgo;
     }
 
     // FIXED: this condition was missing in your original code
@@ -212,16 +221,16 @@ void periodicScan() // stop, look around, and turn toward the most open directio
   delay(delay_time);
   ask_pin_F();
 
-  // Same left/right mapping as detection(): more room on L -> turnR
+  // More room on L -> turnL, more room on R -> turnR
   if(Lspeedd > Fspeedd + scanMargin && Lspeedd >= Rspeedd)
-  {
-    turnR(6);
-    Serial.print(" Scan: Right ");
-  }
-  else if(Rspeedd > Fspeedd + scanMargin)
   {
     turnL(6);
     Serial.print(" Scan: Left ");
+  }
+  else if(Rspeedd > Fspeedd + scanMargin)
+  {
+    turnR(6);
+    Serial.print(" Scan: Right ");
   }
   else
   {
