@@ -5,9 +5,9 @@ int pinRB=10; // define pin10 as right back connect with IN3
 int pinRF=11; // define pin11 as right back connect with IN4
 int pinENA=3; // PWM speed control, connect with ENA
 int pinENB=5; // PWM speed control, connect with ENB
-int baseSpeed=72; // forward speed for both motors, 0-255 (255 = full speed)
+int baseSpeed=75; // forward speed for both motors, 0-255 (255 = full speed)
 int trimA=0; // extra speed for the ENA side, use to make the robot drive straight
-int trimB=8; // extra speed for the ENB side, use to make the robot drive straight
+int trimB=10; // extra speed for the ENB side, use to make the robot drive straight
 int speedA=baseSpeed+trimA; // ENA side motor speed
 int speedB=baseSpeed+trimB; // ENB side motor speed
 int kickSpeed=200; // short burst speed when starting forward from standstill
