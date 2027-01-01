@@ -24,18 +24,11 @@ int outputPin = A0; // ultrasonic send pin (Trig)
 int Fspeedd = 0; // forward distance
 int Rspeedd = 0; // right distance
 int Lspeedd = 0; // left distance
-int directionn = 0; //
+enum Direction { NONE, FORWARD, LEFT, RIGHT, REVERSE };
+Direction directionn = NONE; // chosen driving direction
 Servo myservo; // new myservo
 int delay_time = 250; // set stable time
-int Fgo = 8;
-int Rgo = 6;
-int Lgo = 4;
-int Bgo = 2;
 
-// forward
-// turn right
-// turn left
-// back
 void setup()
 {
   Serial.begin(9600);
@@ -143,23 +136,23 @@ void detection() //test the distance of different direction
 
     if(Lspeedd > Rspeedd) // if left distance more than right distance
     {
-      directionn = Lgo;
+      directionn = LEFT;
     }
 
     if(Lspeedd <= Rspeedd) // if left distance not more than right distance
     {
-      directionn = Rgo;
+      directionn = RIGHT;
     }
 
     // FIXED: this condition was missing in your original code
     if (Lspeedd < 10 && Rspeedd < 10) // if both distances are very small
     {
-      directionn = Bgo;
+      directionn = REVERSE;
     }
   }
   else
   {
-    directionn = Fgo; // forward go
+    directionn = FORWARD; // forward go
   }
 }
 
@@ -244,7 +237,7 @@ void loop()
   myservo.write(90);
   detection();
 
-  if(directionn != 8)
+  if(directionn != FORWARD)
   {
     lastScan = millis(); // obstacle reaction counts as a fresh start
   }
@@ -254,25 +247,25 @@ void loop()
     return;
   }
 
-  if(directionn == 2)
+  if(directionn == REVERSE)
   {
     back(3);
     turnL(2);
     Serial.print(" Reverse ");
   }
-  if(directionn == 6)
+  if(directionn == RIGHT)
   {
     back(1);
     turnR(6);
     Serial.print(" Right ");
   }
-  if(directionn == 4)
+  if(directionn == LEFT)
   {
     back(1);
     turnL(6);
     Serial.print(" Left ");
   }
-  if(directionn == 8)
+  if(directionn == FORWARD)
   {
     advance(1);
     Serial.print(" Advance ");
