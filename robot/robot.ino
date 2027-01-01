@@ -21,6 +21,8 @@ int scanMargin=20; // a side needs this many cm more than front to turn
 int inputPin = A1; // ultrasonic receive pin (Echo)
 int outputPin = A0; // ultrasonic send pin (Trig)
 
+const int maxDistance = 400; // cm, used when there is no echo
+const unsigned long echoTimeout = 25000; // us, about 4 m
 int Fspeedd = 0; // forward distance
 int Rspeedd = 0; // right distance
 int Lspeedd = 0; // left distance
@@ -144,7 +146,6 @@ void detection() //test the distance of different direction
       directionn = RIGHT;
     }
 
-    // FIXED: this condition was missing in your original code
     if (Lspeedd < 10 && Rspeedd < 10) // if both distances are very small
     {
       directionn = REVERSE;
@@ -156,51 +157,56 @@ void detection() //test the distance of different direction
   }
 }
 
-void ask_pin_F() // test forward distance
+int pingOnce() // one ultrasonic reading in cm, maxDistance if no echo
 {
-  myservo.write(90);
   digitalWrite(outputPin, LOW);
   delayMicroseconds(2);
   digitalWrite(outputPin, HIGH);
   delayMicroseconds(10);
   digitalWrite(outputPin, LOW);
-  float Fdistance = pulseIn(inputPin, HIGH);
-  Fdistance= Fdistance/5.8/10;
+  unsigned long duration = pulseIn(inputPin, HIGH, echoTimeout);
+  if(duration == 0) return maxDistance; // no echo = nothing in range
+  float distance = duration/5.8/10;
+  if(distance > maxDistance) return maxDistance;
+  return (int)distance;
+}
+
+int readDistance() // median of 3 readings to ignore single bad values
+{
+  int a = pingOnce();
+  delay(30);
+  int b = pingOnce();
+  delay(30);
+  int c = pingOnce();
+  if((a <= b && b <= c) || (c <= b && b <= a)) return b;
+  if((b <= a && a <= c) || (c <= a && a <= b)) return a;
+  return c;
+}
+
+void ask_pin_F() // test forward distance
+{
+  myservo.write(90);
+  Fspeedd = readDistance();
   Serial.print("F distance:");
-  Serial.println(Fdistance);
-  Fspeedd = Fdistance;
+  Serial.println(Fspeedd);
 }
 
 void ask_pin_L() // test left distance
 {
   myservo.write(150);
   delay(delay_time);
-  digitalWrite(outputPin, LOW);
-  delayMicroseconds(2);
-  digitalWrite(outputPin, HIGH);
-  delayMicroseconds(10);
-  digitalWrite(outputPin, LOW);
-  float Ldistance = pulseIn(inputPin, HIGH);
-  Ldistance= Ldistance/5.8/10;
+  Lspeedd = readDistance();
   Serial.print("L distance:");
-  Serial.println(Ldistance);
-  Lspeedd = Ldistance;
+  Serial.println(Lspeedd);
 }
 
 void ask_pin_R() // test right distance
 {
   myservo.write(20);
   delay(delay_time);
-  digitalWrite(outputPin, LOW);
-  delayMicroseconds(2);
-  digitalWrite(outputPin, HIGH);
-  delayMicroseconds(10);
-  digitalWrite(outputPin, LOW);
-  float Rdistance = pulseIn(inputPin, HIGH);
-  Rdistance= Rdistance/5.8/10;
+  Rspeedd = readDistance();
   Serial.print("R distance:");
-  Serial.println(Rdistance);
-  Rspeedd = Rdistance;
+  Serial.println(Rspeedd);
 }
 
 void periodicScan() // stop, look around, and turn toward the most open direction
