@@ -26,7 +26,7 @@ const unsigned long echoTimeout = 25000; // us, about 4 m
 int Fspeedd = 0; // forward distance
 int Rspeedd = 0; // right distance
 int Lspeedd = 0; // left distance
-enum Direction { NONE, FORWARD, LEFT, RIGHT, REVERSE };
+enum Direction { NONE, FORWARD, LEFT, RIGHT, TURN_AROUND };
 Direction directionn = NONE; // chosen driving direction
 Servo myservo; // new myservo
 int delay_time = 250; // set stable time
@@ -125,7 +125,6 @@ void detection() //test the distance of different direction
   if(Fspeedd < 10) // if distance less then 10
   {
     stopp(1);
-    back(2);
   }
 
   if(Fspeedd < 25) // if distance less than 25
@@ -148,7 +147,7 @@ void detection() //test the distance of different direction
 
     if (Lspeedd < 10 && Rspeedd < 10) // if both distances are very small
     {
-      directionn = REVERSE;
+      directionn = TURN_AROUND;
     }
   }
   else
@@ -253,21 +252,18 @@ void loop()
     return;
   }
 
-  if(directionn == REVERSE)
+  if(directionn == TURN_AROUND)
   {
-    back(3);
-    turnL(2);
-    Serial.print(" Reverse ");
+    turnL(12); // about a U-turn, tune if needed
+    Serial.print(" Turn around ");
   }
   if(directionn == RIGHT)
   {
-    back(1);
     turnR(6);
     Serial.print(" Right ");
   }
   if(directionn == LEFT)
   {
-    back(1);
     turnL(6);
     Serial.print(" Left ");
   }
